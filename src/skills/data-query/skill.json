@@ -1,0 +1,20 @@
+{
+  "id": "data-query",
+  "title": "数据查询、视图、订阅与宏",
+  "topics": [
+    "AcuData",
+    "数据库查询",
+    "命名视图",
+    "字段订阅",
+    "acu_view",
+    "acu_field",
+    "数据写入",
+    "世界书绑定",
+    "worldbookBindings",
+    "稳定主键",
+    "世界状态",
+    "外部数据接口",
+    "主API上下文视图"
+  ],
+  "toolDefs": {}
+}

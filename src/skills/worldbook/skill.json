@@ -1,0 +1,53 @@
+{
+  "id": "worldbook",
+  "title": "世界书查询",
+  "topics": ["worldbook"],
+  "toolDefs": {
+    "list_worldbooks": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "列出酒馆里所有世界书名称。用于了解有哪些世界书可选。",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    "get_char_worldbooks": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "获取当前角色卡绑定的世界书（主世界书 + 附加世界书）。配置输出到世界书条目前先了解角色卡用的是哪些世界书。",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    "list_worldbook_entries": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "列出某世界书的条目摘要（名称、类型蓝灯/绿灯、激活关键词、启用状态、contentLength）。用于先扫目录、估算候选总字数、判断哪些条目相关，再用 get_worldbook_entry 批量查看感兴趣条目的详情。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bookName": { "type": "string", "description": "世界书名称（必填）" }
+        },
+        "required": ["bookName"],
+        "additionalProperties": false
+      }
+    },
+    "get_worldbook_entry": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "读取某世界书条目的详情（内容、位置、深度等）。默认只回摘要（约 500 字）；需要全文时传 full=true。支持 uid 单条读取，也支持 uids 批量读取多个条目。读取前应先用 list_worldbook_entries 扫目录并按 contentLength 控制总字数；多个相关条目优先合并为 uids 批量读取。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bookName": { "type": "string", "description": "世界书名称" },
+          "uid": { "type": "number", "description": "单个条目 uid（从 list_worldbook_entries 获取）" },
+          "uids": {
+            "type": "array",
+            "description": "多个条目 uid。需要查看多个相关条目时优先用此字段批量读取；若候选总 contentLength 很大，先取最相关的小批量。",
+            "items": { "type": "number" },
+            "minItems": 1
+          },
+          "full": { "type": "boolean", "description": "true 时返回全文；默认截断为摘要" }
+        },
+        "required": ["bookName"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>异步助手 · 面板原型（dist 产物）</title>
+<!-- jQuery：面板挂载与事件绑定依赖（本地引用，离线可用）-->
+<script src="../../jquery.min.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0d;}
+  #acu_anticliche_agent-panel{display:flex!important;}
+  #prototype-hint{position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#18181b;color:#fff;
+    font:12px/1.5 system-ui;padding:8px 12px;border-radius:8px;opacity:.82;max-width:320px;}
+  #prototype-hint b{color:#7dd3fc;}
+</style>
+</head>
+<body>
+<div id="prototype-hint">
+  <b>面板原型（dist）</b>：加载 <code>dist/异步助手.js</code> 构建产物，验证模块化拆分后行为一致。
+</div>
+
+<script>
+/* SillyTavern / TavernHelper 运行时桩（stub）—— 与 代码/面板原型.html 同款 */
+(function () {
+  'use strict';
+  const VARS = { script: {} };
+  window.getVariables = function (opts) {
+    const type = (opts && opts.type) || 'script';
+    return VARS[type] || (VARS[type] = {});
+  };
+  window.replaceVariables = function (vars, opts) {
+    const type = (opts && opts.type) || 'script';
+    VARS[type] = vars || {};
+    return true;
+  };
+  window.tavern_events = new Proxy({}, { get: (_, k) => String(k) });
+  window.iframe_events = new Proxy({}, { get: (_, k) => String(k) });
+  window.eventOn = function () { return { stop: function () {} }; };
+  window.eventMakeLast = function () { return { stop: function () {} }; };
+  window.eventRemoveListener = function () {};
+  window.eventEmit = function () {};
+  window.generateRaw = async function () { return ''; };
+  window.getLorebooks = function () { return ['示例世界书', '战斗设定集']; };
+  window.getCharLorebooks = function () { return { primary: '示例世界书', additional: [] }; };
+  window.getLorebookEntries = async function (book) {
+    if (book === '示例世界书') {
+      return [
+        { uid: 1, comment: '世界观总览', key: ['世界', '设定'], content: '这是一个剑与魔法交织的大陆……', enabled: true },
+        { uid: 2, comment: '主角背景', key: ['主角'], content: '主角是一名流浪剑客……', enabled: true },
+      ];
+    }
+    if (book === '战斗设定集') {
+      return [{ uid: 1, comment: '命中规则', key: ['命中'], content: '命中判定 = 敏捷 + 1d20……', enabled: true }];
+    }
+    return [];
+  };
+  window.getStContext = function () {
+    return { chat: [{ is_user: true, mes: '（原型示例用户输入）' }], name2: '示例角色' };
+  };
+  window.SillyTavern = { getContext: window.getStContext };
+  window.getChatMessages = function () { return []; };
+  window.setChatMessages = function () {};
+  window.getTavernRegexes = function () { return []; };
+  window.updateTavernRegexesWith = async function () { return; };
+  window.injectPrompts = function () {};
+  window.uninjectPrompts = function () {};
+  window.TavernHelper = {};
+  window.toastr = {
+    success: (m) => showToast(m, '#16a34a'),
+    info: (m) => showToast(m, '#2563eb'),
+    warning: (m) => showToast(m, '#d97706'),
+    error: (m) => showToast(m, '#dc2626'),
+  };
+  function showToast(msg, color) {
+    const el = document.createElement('div');
+    el.textContent = String(msg);
+    el.style.cssText = `position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;
+      background:${color || '#18181b'};color:#fff;font:13px system-ui;padding:8px 16px;border-radius:8px;
+      box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:.95`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+})();
+</script>
+
+<!-- 加载构建产物 -->
+<script src="../dist/异步助手.js"></script>
+
+<script>
+(function waitPanel(retry) {
+  retry = retry || 0;
+  var opener = window['acu_anticliche_agent_open'];
+  var panel = document.getElementById('acu_anticliche_agent-panel');
+  if (typeof opener === 'function' && panel) {
+    try { opener(); } catch (e) { console.error(e); }
+    panel.classList.add('visible');
+    return;
+  }
+  if (retry < 60) setTimeout(function () { waitPanel(retry + 1); }, 100);
+})();
+</script>
+</body>
+</html>

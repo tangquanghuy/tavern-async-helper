@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local reference materials
+资料/
+
+# AI / agent tool workspaces
+.agent/
+.agents/
+.claude/
+.codex/
+.cursor/
+.kiro/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temp
+*.log
+*.tmp
+.tmp-*
+temp_translate/
+.playwright-mcp/

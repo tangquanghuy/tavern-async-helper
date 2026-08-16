@@ -1,0 +1,26 @@
+{
+  "name": "async-helper",
+  "version": "1.0.0",
+  "description": "异步助手 —— SillyTavern 后台副 API 增强框架（模块化源码，打包为单文件 IIFE 交付）",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:watch": "node build.mjs --watch",
+    "check": "node --check dist/异步助手.js",
+    "test": "node --import ./test/css-hook.mjs --test \"test/**/*.test.mjs\"",
+    "lint": "eslint src/",
+    "verify": "npm run build && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.23.0",
+    "eslint": "^10.6.0",
+    "fast-check": "^4.8.0",
+    "globals": "^17.7.0",
+    "playwright-core": "^1.61.1"
+  },
+  "dependencies": {
+    "@phosphor-icons/core": "^2.1.1",
+    "yaml": "^2.9.0"
+  }
+}

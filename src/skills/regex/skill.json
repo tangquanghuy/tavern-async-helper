@@ -1,0 +1,95 @@
+{
+  "id": "regex",
+  "title": "正则渲染",
+  "topics": ["regex"],
+  "toolDefs": {
+    "list_regexes": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "列出当前所有正则（id/名称/是否启用/作用位置）。用于了解现有正则，避免重复创建。",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    "get_regex": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "读取某正则的完整配置（匹配模式、替换内容、作用范围等）。修改前必须先读取确认现状。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "正则 id（从 list_regexes 获取）" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
+    "create_regex": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "新建正则，用于在正文/用户发言后追加 HTML 渲染。完成汇报必须说明正则 id/名称、placement、findRegex、replaceString 内容摘要、markdownOnly/promptOnly/disabled/minDepth/maxDepth 等关键影响项。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "regex": {
+            "type": "object",
+            "description": "正则配置对象",
+            "properties": {
+              "scriptName": { "type": "string", "description": "正则名称（必填，用于识别用途）" },
+              "findRegex": { "type": "string", "description": "匹配模式（JavaScript 正则字符串，如 /pattern/g）" },
+              "replaceString": { "type": "string", "description": "替换内容（可用 $1 $2 引用捕获组）" },
+              "placement": { "type": "array", "items": { "type": "number" }, "description": "作用位置：1=用户消息，2=AI消息" },
+              "disabled": { "type": "boolean", "description": "是否禁用（默认 false）" },
+              "markdownOnly": { "type": "boolean", "description": "仅影响显示（默认 true，建议保持）" },
+              "promptOnly": { "type": "boolean", "description": "仅影响提示词（默认 false）" },
+              "minDepth": { "type": "number", "description": "最小作用深度（默认 0）" },
+              "maxDepth": { "type": "number", "description": "最大作用深度（默认 30）" }
+            },
+            "required": ["scriptName", "findRegex", "replaceString"]
+          }
+        },
+        "required": ["regex"],
+        "additionalProperties": false
+      }
+    },
+    "update_regex": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "修改现有正则。修改前自动备份原始状态，可用 restore_regex 恢复。修改前必须先 get_regex 确认现状。完成汇报必须说明改了哪个正则、改到哪里、写入内容摘要和作用范围。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "要修改的正则 id" },
+          "regex": {
+            "type": "object",
+            "description": "要更新的字段（只传需要改的字段，其他保持不变）",
+            "properties": {
+              "scriptName": { "type": "string" },
+              "findRegex": { "type": "string" },
+              "replaceString": { "type": "string" },
+              "placement": { "type": "array", "items": { "type": "number" } },
+              "disabled": { "type": "boolean" },
+              "markdownOnly": { "type": "boolean" },
+              "promptOnly": { "type": "boolean" },
+              "minDepth": { "type": "number" },
+              "maxDepth": { "type": "number" }
+            }
+          }
+        },
+        "required": ["id", "regex"],
+        "additionalProperties": false
+      }
+    },
+    "restore_regex": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "恢复被修改的正则到修改前的状态（从自动备份恢复）。完成汇报必须说明恢复的正则 id/名称以及恢复会影响的 placement/显示或提示词范围。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "要恢复的正则 id" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "id": "preset",
+  "title": "提示词预设",
+  "topics": ["preset"],
+  "toolDefs": {
+    "list_presets": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "列出提示词预设 v2 摘要：head/modules/formatPrompt/tail、是否注入世界书、绑定单元及其 responseMode/字段数量。修改前先 get_preset。",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    "get_preset": {
+      "readOnly": true,
+      "sideEffectLevel": "none",
+      "description": "读取完整预设 v2：head、modules、formatPrompt、tail、showWorldbook，以及绑定单元只读字段契约。覆盖或删除前必须先读取。",
+      "parameters": {
+        "type": "object",
+        "properties": { "name": { "type": "string", "description": "预设名" } },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    "upsert_preset": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "新建或覆盖完整提示词预设 v2。preset 必须包含 name、head、modules、formatPrompt、tail；showWorldbook 可选。返回字段不属于 preset，只在绑定单元 impl.sub.format.fields 中维护。提示词只写执行模型本轮实际可见的标签、资料、任务和输出协议。覆盖前先 get_preset。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "head": { "$ref": "#/$defs/promptBlock" },
+              "modules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "enabled": { "type": "boolean" },
+                    "kind": { "type": "string", "enum": ["task", "body", "worldbook", "tools"] },
+                    "role": { "type": "string", "enum": ["system", "user", "assistant"] },
+                    "content": { "type": "string" },
+                    "inputLabel": { "type": "string" }
+                  },
+                  "required": ["name", "content"],
+                  "additionalProperties": false
+                }
+              },
+              "formatPrompt": { "$ref": "#/$defs/promptBlock" },
+              "tail": { "$ref": "#/$defs/promptBlock" },
+              "showWorldbook": { "type": "boolean" }
+            },
+            "required": ["name", "head", "modules", "formatPrompt", "tail"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["preset"],
+        "additionalProperties": false,
+        "$defs": {
+          "promptBlock": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string", "enum": ["system", "user", "assistant"] },
+              "content": { "type": "string" }
+            },
+            "required": ["role", "content"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "delete_preset": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "删除预设。删除前必须先 get_preset；报告受影响绑定单元并保留本轮恢复备份。默认预设不可删除。",
+      "parameters": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"], "additionalProperties": false }
+    },
+    "restore_preset": {
+      "readOnly": false,
+      "sideEffectLevel": "sandbox",
+      "description": "恢复到本轮首次修改或删除前的完整预设 v2。",
+      "parameters": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"], "additionalProperties": false }
+    }
+  }
+}

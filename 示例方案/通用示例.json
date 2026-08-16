@@ -1,0 +1,549 @@
+{
+  "id": "generic_examples",
+  "name": "通用示例",
+  "units": [
+    {
+      "id": "text_note",
+      "name": "文本整理示例",
+      "enabled": true,
+      "trigger": {
+        "type": "auto",
+        "everyN": 3
+      },
+      "impl": {
+        "type": "sub",
+        "sub": {
+          "apiId": "",
+          "presetName": "文本整理",
+          "worldbookProfileId": "default",
+          "contextTurns": 4,
+          "responseMode": "text",
+          "format": {
+            "fields": []
+          }
+        }
+      },
+      "inputs": {
+        "worldbookEntries": [],
+        "databaseQueries": []
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "id": "record_extract",
+      "name": "结构提取示例",
+      "enabled": true,
+      "trigger": {
+        "type": "order",
+        "keyword": "结构提取",
+        "situation": "需要把当前可见内容整理成通用记录数组时"
+      },
+      "impl": {
+        "type": "sub",
+        "sub": {
+          "apiId": "",
+          "presetName": "结构提取",
+          "worldbookProfileId": "default",
+          "contextTurns": 6,
+          "responseMode": "json",
+          "format": {
+            "fields": [
+              {
+                "key": "records",
+                "type": "array",
+                "desc": "从本轮输入提取的记录数组",
+                "items": {
+                  "type": "object",
+                  "properties": [
+                    {
+                      "key": "id",
+                      "type": "string",
+                      "desc": "稳定记录标识"
+                    },
+                    {
+                      "key": "title",
+                      "type": "string",
+                      "desc": "简短标题"
+                    },
+                    {
+                      "key": "score",
+                      "type": "number",
+                      "desc": "0-10 的相关度"
+                    },
+                    {
+                      "key": "active",
+                      "type": "boolean",
+                      "desc": "是否仍有效"
+                    },
+                    {
+                      "key": "meta",
+                      "type": "object",
+                      "desc": "可扩展元数据",
+                      "properties": [
+                        {
+                          "key": "source",
+                          "type": "string",
+                          "desc": "依据摘要"
+                        }
+                      ]
+                    },
+                    {
+                      "key": "tags",
+                      "type": "array",
+                      "desc": "标签",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "inputs": {
+        "worldbookEntries": [],
+        "databaseQueries": [
+          {
+            "table": "records",
+            "op": "where",
+            "label": "已有有效记录",
+            "where": {
+              "active": true
+            },
+            "projection": [
+              "id",
+              "title",
+              "score",
+              "tags"
+            ],
+            "limit": 20
+          }
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "id": "mixed_report",
+      "name": "混合结果示例",
+      "enabled": true,
+      "trigger": {
+        "type": "order",
+        "keyword": "混合报告",
+        "situation": "既需要自然语言结果，又需要机器字段时"
+      },
+      "impl": {
+        "type": "sub",
+        "sub": {
+          "apiId": "",
+          "presetName": "混合报告",
+          "worldbookProfileId": "default",
+          "contextTurns": 6,
+          "responseMode": "dual_block",
+          "format": {
+            "fields": [
+              {
+                "key": "status",
+                "type": "string",
+                "desc": "结果状态"
+              },
+              {
+                "key": "important",
+                "type": "boolean",
+                "desc": "是否需要重点关注"
+              },
+              {
+                "key": "details",
+                "type": "object",
+                "desc": "结构化详情",
+                "properties": [
+                  {
+                    "key": "score",
+                    "type": "number",
+                    "desc": "0-10 评分"
+                  },
+                  {
+                    "key": "labels",
+                    "type": "array",
+                    "desc": "标签",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "inputs": {
+        "worldbookEntries": [],
+        "databaseQueries": []
+      },
+      "timeoutMs": 120000
+    }
+  ],
+  "currentPreset": "文本整理",
+  "presets": {
+    "文本整理": {
+      "promptStructureVersion": 2,
+      "head": {
+        "role": "system",
+        "content": "你负责整理本轮实际提供的内容，只陈述有直接依据的信息。"
+      },
+      "modules": [
+        {
+          "id": "text_task",
+          "name": "整理任务",
+          "enabled": true,
+          "kind": "task",
+          "role": "system",
+          "content": "提炼关键信息，删除重复表述，保持原意和事实边界。",
+          "inputLabel": ""
+        },
+        {
+          "id": "__body__",
+          "name": "待处理内容",
+          "enabled": true,
+          "kind": "body",
+          "role": "user",
+          "content": "",
+          "inputLabel": "待处理内容"
+        }
+      ],
+      "formatPrompt": {
+        "role": "system",
+        "content": "直接输出中文自然语言结果；保留必要换行，不添加前言、代码围栏或 JSON。"
+      },
+      "tail": {
+        "role": "assistant",
+        "content": "开始整理。"
+      },
+      "showWorldbook": false
+    },
+    "结构提取": {
+      "promptStructureVersion": 2,
+      "head": {
+        "role": "system",
+        "content": "你负责把本轮可见内容提取成可验证的结构化记录。"
+      },
+      "modules": [
+        {
+          "id": "__worldbook__",
+          "name": "参考资料",
+          "enabled": true,
+          "kind": "worldbook",
+          "role": "system",
+          "content": "",
+          "inputLabel": ""
+        },
+        {
+          "id": "record_task",
+          "name": "提取任务",
+          "enabled": true,
+          "kind": "task",
+          "role": "system",
+          "content": "只提取输入中有直接依据的记录；标识应稳定，证据不足时不要补写。",
+          "inputLabel": ""
+        },
+        {
+          "id": "__body__",
+          "name": "待处理内容",
+          "enabled": true,
+          "kind": "body",
+          "role": "user",
+          "content": "",
+          "inputLabel": "待处理内容"
+        }
+      ],
+      "formatPrompt": {
+        "role": "system",
+        "content": "整个回复只能是一个严格 JSON 对象。禁止代码围栏、前言、后记和额外字段。"
+      },
+      "tail": {
+        "role": "assistant",
+        "content": "输出结构化记录。"
+      },
+      "showWorldbook": true
+    },
+    "混合报告": {
+      "promptStructureVersion": 2,
+      "head": {
+        "role": "system",
+        "content": "你负责生成一段可直接阅读的结果，同时给出对应的机器字段。"
+      },
+      "modules": [
+        {
+          "id": "mixed_task",
+          "name": "报告任务",
+          "enabled": true,
+          "kind": "task",
+          "role": "system",
+          "content": "自然语言部分应完整可读；机器字段应与自然语言结论一致。",
+          "inputLabel": ""
+        },
+        {
+          "id": "__body__",
+          "name": "待处理内容",
+          "enabled": true,
+          "kind": "body",
+          "role": "user",
+          "content": "",
+          "inputLabel": "待处理内容"
+        }
+      ],
+      "formatPrompt": {
+        "role": "system",
+        "content": "回复严格由两个区块组成，顺序固定且区块外没有文字：\n<content>\n自然语言结果\n</content>\n\n<unit_output>\n{\"status\":\"done\",\"important\":false,\"details\":{\"score\":0,\"labels\":[]}}\n</unit_output>\n<unit_output> 必须位于末尾且内部只能是合法 JSON 对象。"
+      },
+      "tail": {
+        "role": "assistant",
+        "content": "开始生成报告。"
+      },
+      "showWorldbook": false
+    }
+  },
+  "review": {
+    "enabled": true,
+    "appendWaitTimeoutMs": 8000,
+    "waiterTimeoutMs": 120000,
+    "streamIdleFinalizeMs": 8000,
+    "beautify": "<div class=\"acu-seal\"><details><summary><span class=\"sigil\">◇</span><span class=\"label\">未竟之篇</span><span class=\"chev\">›</span></summary><div class=\"body\">$1</div></details></div><style>.acu-seal{margin:18px 0;font-family:\"Noto Serif SC\",\"Songti SC\",Georgia,serif}.acu-seal details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 4px;user-select:none;outline:none}.acu-seal details>summary::-webkit-details-marker{display:none}.acu-seal .sigil{font-size:16px;line-height:1;color:#c8c9cf;transition:transform .5s,color .4s}.acu-seal .label{font-size:15px;letter-spacing:.25em;color:#c2c3c9;font-weight:500}.acu-seal .chev{font-size:15px;line-height:1;color:#a8a9af;margin-left:6px;transition:transform .4s}.acu-seal details>summary:hover .sigil,.acu-seal details>summary:hover .label,.acu-seal details>summary:hover .chev{color:#e8e9ed}.acu-seal details[open] .sigil{transform:rotate(45deg);color:#e0e1e5}.acu-seal details[open] .chev{transform:rotate(90deg)}.acu-seal .body{margin:6px 0 0 6px;padding:12px 2px 2px 30px;font-size:15px;line-height:2;font-weight:400;color:#e8e9ed;border-left:1px solid #3c3c42}</style>",
+    "noteBeautify": "<div class=\"acu-omen\"><details><summary><span class=\"star\">✦</span><span class=\"label\">预见</span><span class=\"chev\">›</span></summary><div class=\"body\">$1</div></details></div><style>.acu-omen{margin:18px 0;font-family:\"Noto Serif SC\",\"Songti SC\",Georgia,serif}.acu-omen details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 4px;user-select:none;outline:none}.acu-omen details>summary::-webkit-details-marker{display:none}.acu-omen .star{font-size:16px;line-height:1;color:#7fa6c4;text-shadow:0 0 8px rgba(127,166,196,.6);transition:transform .5s,color .4s}.acu-omen .label{font-size:15px;letter-spacing:.25em;color:#a6bccf;font-weight:500}.acu-omen .chev{font-size:15px;line-height:1;color:#7fa6c4;margin-left:6px;transition:transform .4s}.acu-omen details>summary:hover .star,.acu-omen details>summary:hover .label,.acu-omen details>summary:hover .chev{color:#c6dcef}.acu-omen details[open] .star{transform:scale(1.15);color:#acd0ea}.acu-omen details[open] .chev{transform:rotate(90deg)}.acu-omen .body{margin:6px 0 0;padding:8px 4px 4px 30px;font-size:14px;line-height:1.9;font-weight:400;color:#cfd3dc}</style>",
+    "outputs": [
+      {
+        "id": "out_text_content",
+        "name": "文本结果实时显示",
+        "enabled": true,
+        "sourceUnitId": "text_note",
+        "source": "content",
+        "placement": "live_panel",
+        "conditionMode": "always",
+        "conditionField": "",
+        "template": ""
+      },
+      {
+        "id": "out_records_preview",
+        "name": "结构记录预览",
+        "enabled": true,
+        "sourceUnitId": "record_extract",
+        "source": "render",
+        "placement": "user_after",
+        "conditionMode": "always",
+        "conditionField": "",
+        "template": "<结构记录>\n{{json}}\n</结构记录>"
+      },
+      {
+        "id": "out_mixed_content",
+        "name": "混合结果正文区块",
+        "enabled": true,
+        "sourceUnitId": "mixed_report",
+        "source": "content",
+        "placement": "user_after",
+        "conditionMode": "always",
+        "conditionField": "",
+        "template": ""
+      }
+    ]
+  },
+  "dataWrites": [
+    {
+      "id": "out_records_database",
+      "name": "批量写入记录（示例）",
+      "enabled": false,
+      "sourceUnitId": "record_extract",
+      "source": "render",
+      "placement": "db_table",
+      "conditionMode": "always",
+      "conditionField": "",
+      "dbTarget": {
+        "table": "records",
+        "rowMode": "batch",
+        "rowsFrom": "records",
+        "primaryKeyFrom": "id",
+        "values": [
+          {
+            "column": "title",
+            "from": "title"
+          },
+          {
+            "column": "score",
+            "from": "score"
+          },
+          {
+            "column": "active",
+            "from": "active"
+          },
+          {
+            "column": "meta",
+            "from": "meta"
+          },
+          {
+            "column": "tags",
+            "from": "tags"
+          }
+        ],
+        "writeStrategy": "overwrite"
+      }
+    }
+  ],
+  "dataViews": [],
+  "worldbookBindings": [],
+  "formatFix": {
+    "enabled": true,
+    "bodyTagsText": "<now_plot></now_plot>",
+    "thinkingTagsText": "<think></think>\n<thinking></thinking>",
+    "terminalTagsText": "<summary></summary>\n<update></update>",
+    "actionTagsText": "<action></action>",
+    "beautifyCardTagsText": "<pic></pic>"
+  },
+  "regexEnabled": true,
+  "regexes": [
+    {
+      "id": "acu_waiter_order_mask",
+      "scriptName": "点单标记隐藏",
+      "findRegex": "/【点单[：:][^】]*】/g",
+      "replaceString": "",
+      "trimStrings": [],
+      "placement": [
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": true,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_review_beautify",
+      "scriptName": "审核结果美化",
+      "findRegex": "/<acu_review>([\\s\\S]*?)<\\/acu_review>/g",
+      "replaceString": "<div class=\"acu-seal\"><details><summary><span class=\"sigil\">◇</span><span class=\"label\">未竟之篇</span><span class=\"chev\">›</span></summary><div class=\"body\">$1</div></details></div><style>.acu-seal{margin:18px 0;font-family:\"Noto Serif SC\",\"Songti SC\",Georgia,serif}.acu-seal details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 4px;user-select:none;outline:none}.acu-seal details>summary::-webkit-details-marker{display:none}.acu-seal .sigil{font-size:16px;line-height:1;color:#c8c9cf;transition:transform .5s,color .4s}.acu-seal .label{font-size:15px;letter-spacing:.25em;color:#c2c3c9;font-weight:500}.acu-seal .chev{font-size:15px;line-height:1;color:#a8a9af;margin-left:6px;transition:transform .4s}.acu-seal details>summary:hover .sigil,.acu-seal details>summary:hover .label,.acu-seal details>summary:hover .chev{color:#e8e9ed}.acu-seal details[open] .sigil{transform:rotate(45deg);color:#e0e1e5}.acu-seal details[open] .chev{transform:rotate(90deg)}.acu-seal .body{margin:6px 0 0 6px;padding:12px 2px 2px 30px;font-size:15px;line-height:2;font-weight:400;color:#e8e9ed;border-left:1px solid #3c3c42}</style>",
+      "trimStrings": [],
+      "placement": [
+        1
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_note_beautify",
+      "scriptName": "提示结果美化",
+      "findRegex": "/<acu_note>([\\s\\S]*?)<\\/acu_note>/g",
+      "replaceString": "<div class=\"acu-omen\"><details><summary><span class=\"star\">✦</span><span class=\"label\">预见</span><span class=\"chev\">›</span></summary><div class=\"body\">$1</div></details></div><style>.acu-omen{margin:18px 0;font-family:\"Noto Serif SC\",\"Songti SC\",Georgia,serif}.acu-omen details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 4px;user-select:none;outline:none}.acu-omen details>summary::-webkit-details-marker{display:none}.acu-omen .star{font-size:16px;line-height:1;color:#7fa6c4;text-shadow:0 0 8px rgba(127,166,196,.6);transition:transform .5s,color .4s}.acu-omen .label{font-size:15px;letter-spacing:.25em;color:#a6bccf;font-weight:500}.acu-omen .chev{font-size:15px;line-height:1;color:#7fa6c4;margin-left:6px;transition:transform .4s}.acu-omen details>summary:hover .star,.acu-omen details>summary:hover .label,.acu-omen details>summary:hover .chev{color:#c6dcef}.acu-omen details[open] .star{transform:scale(1.15);color:#acd0ea}.acu-omen details[open] .chev{transform:rotate(90deg)}.acu-omen .body{margin:6px 0 0;padding:8px 4px 4px 30px;font-size:14px;line-height:1.9;font-weight:400;color:#cfd3dc}</style>",
+      "trimStrings": [],
+      "placement": [
+        1
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_live_review_prompt_strip",
+      "scriptName": "实时结果标签对AI隐藏",
+      "findRegex": "/<acu-review\\s+id=\"[^\"]+\"(?:\\s+mode=\"[^\"]*\")?\\s*>[\\s\\S]*?<\\/acu-review>/g",
+      "replaceString": "",
+      "trimStrings": [],
+      "placement": [
+        1,
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": false,
+      "promptOnly": true,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_live_review_beautify",
+      "scriptName": "实时结果页面美化",
+      "findRegex": "/<acu-review\\s+id=\"([^\"]+)\"(?:\\s+mode=\"([^\"]*)\")?\\s*>([\\s\\S]*?)<\\/acu-review>/g",
+      "replaceString": "```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<style>\n  :root {\n    color-scheme: dark;\n    --acu-page-bg: transparent;\n    --acu-text: #cfd3dc;\n    --acu-muted: #7f90a2;\n    --acu-line: rgba(127,166,196,.28);\n    --acu-focus: rgba(127,166,196,.38);\n  }\n  * { box-sizing: border-box; }\n  html, body { margin: 0; padding: 0; background: var(--acu-page-bg); }\n  body {\n    padding: 18px;\n    color: var(--acu-text);\n    font-family: \"Noto Serif SC\", \"Songti SC\", Georgia, serif;\n  }\n  .acu-review-shell {\n    margin: 18px 0;\n    --acu-accent: #7fa6c4;\n    --acu-icon: #7fa6c4;\n    --acu-label: #a6bccf;\n    --acu-strong: #c6dcef;\n    --acu-state-bg: rgba(127,166,196,.12);\n    --acu-state-text: #c6dcef;\n  }\n  .acu-review-shell[data-kind=\"issue\"] {\n    --acu-accent: #c8c9cf;\n    --acu-icon: #c8c9cf;\n    --acu-label: #c2c3c9;\n    --acu-strong: #e0e1e5;\n    --acu-line: rgba(200,201,207,.22);\n    --acu-state-bg: rgba(200,201,207,.10);\n    --acu-state-text: #e0e1e5;\n  }\n  .acu-review-shell[data-kind=\"failed\"] {\n    --acu-accent: #d7a2a0;\n    --acu-icon: #d7a2a0;\n    --acu-label: #d7b7b6;\n    --acu-strong: #efd0cf;\n    --acu-line: rgba(215,162,160,.22);\n    --acu-state-bg: rgba(215,162,160,.10);\n    --acu-state-text: #efd0cf;\n  }\n  .acu-review-toggle {\n    width: 100%;\n    border: 0;\n    padding: 8px 4px;\n    background: transparent;\n    color: inherit;\n    display: flex;\n    align-items: center;\n    gap: 12px;\n    cursor: pointer;\n    user-select: none;\n    text-align: left;\n    font: inherit;\n  }\n  .acu-review-toggle:focus-visible {\n    outline: 1px solid var(--acu-focus);\n    outline-offset: 4px;\n  }\n  .acu-review-icon {\n    flex: 0 0 auto;\n    font-size: 16px;\n    line-height: 1;\n    color: var(--acu-icon);\n    text-shadow: 0 0 8px color-mix(in srgb, var(--acu-accent) 58%, transparent);\n    transition: transform .35s ease, color .35s ease;\n  }\n  .acu-review-heading { min-width: 0; flex: 1 1 auto; }\n  .acu-review-label { display: block; font-size: 15px; letter-spacing: .25em; color: var(--acu-label); font-weight: 500; }\n  .acu-review-preview { display: block; margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--acu-muted); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .acu-review-state { flex: 0 0 auto; margin-left: auto; font-size: 11px; line-height: 1; padding: 4px 8px; border-radius: 999px; color: var(--acu-state-text); background: var(--acu-state-bg); border: 1px solid color-mix(in srgb, var(--acu-accent) 30%, transparent); }\n  .acu-review-chev { flex: 0 0 auto; margin-left: 2px; font-size: 15px; line-height: 1; color: var(--acu-accent); transition: transform .35s ease, color .35s ease; }\n  .acu-review-shell:hover .acu-review-icon, .acu-review-shell:hover .acu-review-label, .acu-review-shell:hover .acu-review-chev { color: var(--acu-strong); }\n  .acu-review-shell.is-open .acu-review-icon { transform: scale(1.15); color: var(--acu-strong); }\n  .acu-review-shell.is-open .acu-review-chev { transform: rotate(90deg); }\n  .acu-review-panel { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .35s ease, opacity .24s ease; }\n  .acu-review-shell.is-open .acu-review-panel { opacity: 1; }\n  .acu-review-body { margin: 6px 0 0; padding: 8px 4px 4px 30px; font-size: 14px; line-height: 1.9; font-weight: 400; color: var(--acu-text); white-space: pre-wrap; }\n  .acu-review-phase { color: var(--acu-strong); }\n  .acu-review-model { margin-top: 4px; color: var(--acu-muted); font-size: 12px; letter-spacing: .08em; }\n  .acu-review-content { margin-top: 8px; padding-left: 2px; border-left: 1px solid var(--acu-line); color: var(--acu-text); }\n</style>\n</head>\n<body data-review-id=\"$1\" data-review-mode=\"$2\">\n  <div class=\"acu-review-shell\" data-shell data-kind=\"live\">\n    <button class=\"acu-review-toggle\" type=\"button\" data-toggle aria-expanded=\"false\">\n      <span class=\"acu-review-icon\" data-icon>✦</span>\n      <span class=\"acu-review-heading\">\n        <span class=\"acu-review-label\" data-label>后台单元</span>\n        <span class=\"acu-review-preview\" data-preview>点击展开查看后台状态</span>\n      </span>\n      <span class=\"acu-review-state\" data-state>等待中</span>\n      <span class=\"acu-review-chev\">›</span>\n    </button>\n    <div class=\"acu-review-panel\" data-panel>\n      <div class=\"acu-review-body\">\n        <div class=\"acu-review-phase\" data-phase>等待后台单元</div>\n        <div class=\"acu-review-model\" data-model></div>\n        <div class=\"acu-review-content\" data-content>正在准备后台单元…</div>\n      </div>\n    </div>\n  </div>\n  <textarea hidden data-fallback-content>$3</textarea>\n  <script>\n    (function () {\n      const reviewId = document.body.getAttribute('data-review-id') || '';\n      const fallbackMode = document.body.getAttribute('data-review-mode') || 'live';\n      const shell = document.querySelector('[data-shell]');\n      const toggleEl = document.querySelector('[data-toggle]');\n      const panelEl = document.querySelector('[data-panel]');\n      const iconEl = document.querySelector('[data-icon]');\n      const labelEl = document.querySelector('[data-label]');\n      const stateEl = document.querySelector('[data-state]');\n      const previewEl = document.querySelector('[data-preview]');\n      const phaseEl = document.querySelector('[data-phase]');\n      const modelEl = document.querySelector('[data-model]');\n      const contentEl = document.querySelector('[data-content]');\n      const fallbackContentEl = document.querySelector('[data-fallback-content]');\n      let isOpen = false;\n      let lastKey = '';\n\n      function getApi() {\n        try { return (window.parent && window.parent.AcuStage) || (window.top && window.top.AcuStage) || null; } catch (_) { return null; }\n      }\n\n      function getFallbackState() {\n        const fallbackText = String(fallbackContentEl && fallbackContentEl.value || '').trim();\n        if (fallbackMode === 'issue') return { mode: 'issue', state: '有意见', phase: '尚有未了之处', model: '', content: fallbackText || '本轮正文存在可优化之处。' };\n        if (fallbackMode === 'note') return { mode: 'note', state: '通过', phase: '本轮正文未见明显问题', model: '', content: fallbackText || '本轮正文未见明显刻板或重复套路。' };\n        if (fallbackMode === 'failed') return { mode: 'failed', state: '失败', phase: '后台单元失败', model: '', content: fallbackText || '后台单元流程未成功完成。' };\n        return { mode: 'live', state: '等待中', phase: '等待后台单元', model: '', content: fallbackText || '正在准备后台单元…' };\n      }\n\n      function getMergedState() {\n        const fallback = getFallbackState();\n        const api = getApi();\n        // 使用统一 AcuStage 桥读取状态（不再使用 __acuLiveReviewGetState__）\n        const state = api && reviewId ? api.get(reviewId) : null;\n        if (!state || !state.fields) return fallback;\n        const f = state.fields;\n        return {\n          mode: f.mode || fallback.mode,\n          state: f.state || fallback.state,\n          phase: f.phase || fallback.phase,\n          model: f.model !== undefined ? f.model : fallback.model,\n          content: f.content !== undefined ? f.content : fallback.content,\n        };\n      }\n\n      function summarizeText(text, emptyText) {\n        const normalized = String(text || '').replace(/\\s+/g, ' ').trim();\n        if (!normalized) return emptyText;\n        return normalized.length > 54 ? normalized.slice(0, 54) + '…' : normalized;\n      }\n\n      function buildViewModel(state) {\n        const kind = state.mode === 'failed' ? 'failed' : 'live';\n        const text = String(state.content || '').trim();\n        return {\n          kind: kind, icon: '✦', label: '后台单元',\n          badge: state.state || '运行中',\n          preview: summarizeText(text || state.phase, '点击展开查看后台单元状态'),\n          phase: state.phase || '等待后台单元',\n          model: state.model ? ('模型：' + state.model) : '',\n          content: text || '正在准备后台单元…'\n        };\n      }\n\n      function syncPanelHeight() { if (panelEl) panelEl.style.maxHeight = isOpen ? (panelEl.scrollHeight + 12) + 'px' : '0px'; }\n      function setOpen(nextOpen) { isOpen = !!nextOpen; if (shell) shell.classList.toggle('is-open', isOpen); if (toggleEl) toggleEl.setAttribute('aria-expanded', String(isOpen)); syncPanelHeight(); }\n\n      function render() {\n        const state = getMergedState();\n        const view = buildViewModel(state);\n        const key = JSON.stringify(view);\n        if (key === lastKey) return;\n        lastKey = key;\n        if (shell) shell.setAttribute('data-kind', view.kind);\n        if (iconEl) iconEl.textContent = view.icon;\n        if (labelEl) labelEl.textContent = view.label;\n        if (stateEl) stateEl.textContent = view.badge;\n        if (previewEl) previewEl.textContent = view.preview;\n        if (phaseEl) phaseEl.textContent = view.phase;\n        if (modelEl) modelEl.textContent = view.model;\n        if (contentEl) contentEl.textContent = view.content;\n        syncPanelHeight();\n      }\n\n      if (toggleEl) toggleEl.addEventListener('click', function () { setOpen(!isOpen); });\n      window.addEventListener('resize', syncPanelHeight);\n      setOpen(false);\n      render();\n      try {\n        const api = getApi();\n        const evt = api && api.events && api.events.FIELD_UPDATED;\n        if (evt) {\n          window.parent && window.parent.addEventListener && window.parent.addEventListener(evt, render);\n          window.top && window.top.addEventListener && window.top.addEventListener(evt, render);\n        }\n      } catch (_) {}\n      setInterval(render, 180);\n    })();\n  </script>\n</body>\n</html>\n```",
+      "trimStrings": [],
+      "placement": [
+        1,
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_acu_stage_prompt_strip",
+      "scriptName": "AcuStage 面板对AI隐藏",
+      "findRegex": "/<acu-stage\\s+id=\"[^\"]+\"(?:\\s+subscribe=\"[^\"]*\")?\\s*>[\\s\\S]*?<\\/acu-stage>/g",
+      "replaceString": "",
+      "trimStrings": [],
+      "placement": [
+        1,
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": false,
+      "promptOnly": true,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    },
+    {
+      "id": "acu_waiter_acu_stage_beautify",
+      "scriptName": "AcuStage 面板美化",
+      "findRegex": "/<acu-stage\\s+id=\"([^\"]+)\"(?:\\s+subscribe=\"([^\"]*)\")?\\s*>([\\s\\S]*?)<\\/acu-stage>/g",
+      "replaceString": "```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<style>\n  * { box-sizing: border-box; }\n  html, body { margin: 0; padding: 0; background: transparent; }\n  body { padding: 14px 18px; color: #cfd3dc; font-family: \"Noto Serif SC\", \"Songti SC\", Georgia, serif; }\n  .stage { border-left: 1px solid rgba(127,166,196,.32); padding: 8px 0 8px 16px; margin: 12px 0; }\n  .head { display: flex; align-items: center; gap: 10px; color: #a6bccf; letter-spacing: .16em; font-size: 13px; }\n  .dot { width: 7px; height: 7px; border-radius: 999px; background: #7fa6c4; box-shadow: 0 0 10px rgba(127,166,196,.65); }\n  .status { margin-left: auto; font-size: 11px; letter-spacing: 0; color: #7f90a2; }\n  .body { margin-top: 8px; display: grid; gap: 6px; font-size: 13px; line-height: 1.75; white-space: pre-wrap; }\n  .row { display: grid; grid-template-columns: minmax(72px, max-content) 1fr; gap: 10px; }\n  .key { color: #7f90a2; }\n  .val { color: #d7dbe2; overflow-wrap: anywhere; }\n  .empty { color: #7f90a2; font-style: italic; }\n</style>\n</head>\n<body data-panel-id=\"$1\" data-subscribe=\"$2\">\n  <div class=\"stage\">\n    <div class=\"head\"><span class=\"dot\"></span><span data-title>后台字段</span><span class=\"status\" data-status>等待中</span></div>\n    <div class=\"body\" data-body><div class=\"empty\">等待后台助手产出字段…</div></div>\n  </div>\n  <script>\n    (function () {\n      const panelId = document.body.getAttribute('data-panel-id') || '';\n      const subscribe = String(document.body.getAttribute('data-subscribe') || '').split(',').map(s => s.trim()).filter(Boolean);\n      const body = document.querySelector('[data-body]');\n      const statusEl = document.querySelector('[data-status]');\n      const titleEl = document.querySelector('[data-title]');\n      function esc(text) { return String(text == null ? '' : text).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch])); }\n      function getStage() { try { return (window.parent && window.parent.AcuStage) || (window.top && window.top.AcuStage) || null; } catch (_) { return null; } }\n      function render() {\n        const api = getStage();\n        const rows = [];\n        let latestStatus = '';\n        if (api) {\n          const paths = subscribe.length ? subscribe : api.list().flatMap(id => {\n            const state = api.get(id) || {};\n            return Object.keys(state.fields || {}).map(k => id + '.' + k);\n          });\n          paths.forEach(path => {\n            const value = api.getField(path);\n            if (value === undefined) return;\n            const workerId = path.split('.')[0];\n            const state = api.get(workerId);\n            latestStatus = state && state.status || latestStatus;\n            rows.push('<div class=\"row\"><div class=\"key\">' + esc(path) + '</div><div class=\"val\">' + esc(typeof value === 'object' ? JSON.stringify(value, null, 2) : value) + '</div></div>');\n          });\n        }\n        if (titleEl) titleEl.textContent = panelId ? ('后台字段 · ' + panelId) : '后台字段';\n        if (statusEl) statusEl.textContent = latestStatus || (rows.length ? 'done' : 'waiting');\n        if (body) body.innerHTML = rows.length ? rows.join('') : '<div class=\"empty\">暂无可显示字段，或历史数据已清理。</div>';\n      }\n      render();\n      try {\n        const api = getStage();\n        const evt = api && api.events && api.events.FIELD_UPDATED;\n        if (evt) { window.parent && window.parent.addEventListener && window.parent.addEventListener(evt, render); window.top && window.top.addEventListener && window.top.addEventListener(evt, render); }\n      } catch (_) {}\n      setInterval(render, 800);\n    })();\n  </script>\n</body>\n</html>\n```",
+      "trimStrings": [],
+      "placement": [
+        1,
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": 0,
+      "maxDepth": 30,
+      "builtin": false
+    }
+  ],
+  "worldbook": {
+    "selectedProfileId": "default",
+    "profiles": {
+      "default": {
+        "id": "default",
+        "name": "默认方案",
+        "selectedBook": "",
+        "activationMode": "respect_activation",
+        "enabledEntries": {}
+      }
+    },
+    "selectedBook": "",
+    "enabledEntries": {}
+  },
+  "showcaseHtml": ""
+}

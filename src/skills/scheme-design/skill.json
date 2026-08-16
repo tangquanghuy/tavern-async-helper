@@ -1,0 +1,6 @@
+{
+  "id": "scheme-design",
+  "title": "副 API 提示词与配置方案设计",
+  "topics": ["scheme-design", "configuration-scheme", "subapi-prompt"],
+  "toolDefs": {}
+}

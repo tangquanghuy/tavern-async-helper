@@ -1,0 +1,14 @@
+{
+  "id": "prompt-engineering",
+  "title": "提示词工程",
+  "topics": [
+    "prompt-engineering",
+    "提示词",
+    "世界书规则",
+    "变量规则",
+    "人设",
+    "variable-rules",
+    "worldbook-authoring"
+  ],
+  "toolDefs": {}
+}
